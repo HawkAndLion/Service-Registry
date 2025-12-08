@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.util.Objects;
 
 @Entity
-@Table(name="trainer_monthly_workload", uniqueConstraints = @UniqueConstraint(columnNames = {"username","year","month"}))
+@Table(name = "trainer_monthly_workload", uniqueConstraints = @UniqueConstraint(columnNames = {"username", "year", "month"}))
 public class TrainerMonthlyWorkload {
 
     @Id
@@ -24,16 +24,17 @@ public class TrainerMonthlyWorkload {
     @Column(name = "is_active")
     private boolean isActive;
 
-    @Column(nullable = false)
+    @Column(name = "workload_year", nullable = false)
     private int year;
 
-    @Column(nullable = false)
+    @Column(name = "workload_month", nullable = false)
     private int month;
 
     @Column(name = "total_minutes", nullable = false)
     private long totalMinutes;
 
-    public TrainerMonthlyWorkload() {}
+    public TrainerMonthlyWorkload() {
+    }
 
     public TrainerMonthlyWorkload(String username, String firstName, String lastName, boolean isActive, int year, int month, long totalMinutes) {
         this.username = username;
