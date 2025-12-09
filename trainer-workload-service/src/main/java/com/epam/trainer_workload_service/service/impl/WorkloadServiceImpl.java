@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 @Service
 public class WorkloadServiceImpl implements WorkloadService {
     private static final Logger log = LoggerFactory.getLogger(WorkloadServiceImpl.class);
+    private static final String NULL_ARGUMENT = "Check the argument. It might be null.";
     private static final String NULL_USER = "Username should not be null.";
     private static final String NULL_DTO = "dto must not be null";
     private static final String NULL_USERNAME = "username must not be null";
@@ -42,17 +43,21 @@ public class WorkloadServiceImpl implements WorkloadService {
     @Override
     @Transactional
     public void processTrainerEvent(TrainingEventDto dto) {
-        validateDto(dto);
+        if (dto != null) {
+            validateDto(dto);
 
-        String username = dto.getUsername();
-        int year = dto.getTrainingDate().getYear();
-        int month = dto.getTrainingDate().getMonthValue();
-        long minutes = dto.getDurationMinutes();
+            String username = dto.getUsername();
+            int year = dto.getTrainingDate().getYear();
+            int month = dto.getTrainingDate().getMonthValue();
+            long minutes = dto.getDurationMinutes();
 
-        if (dto.getActionType() == ActionType.ADD) {
-            handleAddEvent(dto, username, minutes, year, month);
+            if (dto.getActionType() == ActionType.ADD) {
+                handleAddEvent(dto, username, minutes, year, month);
+            } else {
+                handleDeleteEvent(dto, username, minutes, year, month);
+            }
         } else {
-            handleDeleteEvent(dto, username, minutes, year, month);
+            throw new IllegalArgumentException(NULL_ARGUMENT);
         }
     }
 
@@ -107,10 +112,21 @@ public class WorkloadServiceImpl implements WorkloadService {
     }
 
     private void validateDto(TrainingEventDto dto) {
-        Objects.requireNonNull(dto, NULL_DTO);
-        Objects.requireNonNull(dto.getUsername(), NULL_USERNAME);
-        Objects.requireNonNull(dto.getTrainingDate(), NULL_TRAINING_DATE);
-        Objects.requireNonNull(dto.getActionType(), NULL_ACTION_TYPE);
+        if (dto == null) {
+            throw new IllegalArgumentException(NULL_DTO);
+        }
+
+        if (dto.getUsername() == null) {
+            throw new IllegalArgumentException(NULL_USERNAME);
+        }
+
+        if (dto.getTrainingDate() == null) {
+            throw new IllegalArgumentException(NULL_TRAINING_DATE);
+        }
+
+        if (dto.getActionType() == null) {
+            throw new IllegalArgumentException(NULL_ACTION_TYPE);
+        }
 
         if (dto.getDurationMinutes() < 0) {
             throw new IllegalArgumentException(NEGATIVE_DURATION_MINUTES);

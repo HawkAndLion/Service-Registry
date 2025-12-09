@@ -10,7 +10,8 @@ public class TrainingSummaryDto {
     private boolean isActive;
     private List<YearSummaryDto> years;
 
-    public TrainingSummaryDto() {}
+    public TrainingSummaryDto() {
+    }
 
     public TrainingSummaryDto(String username, String firstName, String lastName, boolean isActive, List<YearSummaryDto> years) {
         this.username = username;
@@ -54,6 +55,10 @@ public class TrainingSummaryDto {
 
     public List<YearSummaryDto> getYears() {
         return years;
+    }
+
+    public void setYears(List<YearSummaryDto> years) {
+        this.years = years;
     }
 
     @Override
