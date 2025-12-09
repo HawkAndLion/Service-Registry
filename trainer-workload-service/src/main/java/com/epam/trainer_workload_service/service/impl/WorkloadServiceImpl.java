@@ -19,6 +19,16 @@ import java.util.stream.Collectors;
 @Service
 public class WorkloadServiceImpl implements WorkloadService {
     private static final Logger log = LoggerFactory.getLogger(WorkloadServiceImpl.class);
+    private static final String NULL_USER = "Username should not be null.";
+    private static final String NULL_DTO = "dto must not be null";
+    private static final String NULL_USERNAME = "username must not be null";
+    private static final String NULL_TRAINING_DATE = "trainingDate must not be null";
+    private static final String NULL_ACTION_TYPE = "actionType must not be null";
+    private static final String NEGATIVE_DURATION_MINUTES = "durationMinutes must be non-negative";
+    private static final String DELETE_MESSAGE = "DELETE event processed for {} date {} minutes {}";
+    private static final String ADD_MESSAGE = "ADD event processed for {} date {} minutes {}";
+    private static final String DUPLICATE_ADD_MESSAGE = "Duplicate ADD event ignored for {} date {} minutes {}";
+    private static final String TRAINING_NOT_FOUND = "Training event to delete not found for user %s on %s with duration %d";
 
     private final TrainerMonthlyWorkloadRepository workloadRepository;
     private final TrainingEventRecordRepository eventRepository;
@@ -66,19 +76,10 @@ public class WorkloadServiceImpl implements WorkloadService {
                     years
             );
         } else {
-            throw new ServiceException("Username should not be null.");
+            throw new ServiceException(NULL_USER);
         }
     }
 
-    /**
-     * Updates or inserts TrainerMonthlyWorkload (transactionally called inside processTrainerEvent)
-     *
-     * @param dto     original dto for first/last name and isActive
-     * @param year    year extracted
-     * @param month   month extracted
-     * @param minutes minutes to add or subtract
-     * @param isAdd   true to add, false to subtract
-     */
     private void upsertMonthlyWorkload(TrainingEventDto dto, int year, int month, long minutes, boolean isAdd) {
         String username = dto.getUsername();
 
@@ -106,13 +107,13 @@ public class WorkloadServiceImpl implements WorkloadService {
     }
 
     private void validateDto(TrainingEventDto dto) {
-        Objects.requireNonNull(dto, "dto must not be null");
-        Objects.requireNonNull(dto.getUsername(), "username must not be null");
-        Objects.requireNonNull(dto.getTrainingDate(), "trainingDate must not be null");
-        Objects.requireNonNull(dto.getActionType(), "actionType must not be null");
+        Objects.requireNonNull(dto, NULL_DTO);
+        Objects.requireNonNull(dto.getUsername(), NULL_USERNAME);
+        Objects.requireNonNull(dto.getTrainingDate(), NULL_TRAINING_DATE);
+        Objects.requireNonNull(dto.getActionType(), NULL_ACTION_TYPE);
 
         if (dto.getDurationMinutes() < 0) {
-            throw new IllegalArgumentException("durationMinutes must be non-negative");
+            throw new IllegalArgumentException(NEGATIVE_DURATION_MINUTES);
         }
     }
 
@@ -132,9 +133,9 @@ public class WorkloadServiceImpl implements WorkloadService {
             eventRepository.save(record);
             upsertMonthlyWorkload(dto, year, month, minutes, true);
 
-            log.info("ADD event processed for {} date {} minutes {}", username, dto.getTrainingDate(), minutes);
+            log.info(ADD_MESSAGE, username, dto.getTrainingDate(), minutes);
         } else {
-            log.info("Duplicate ADD event ignored for {} date {} minutes {}", username, dto.getTrainingDate(), minutes);
+            log.info(DUPLICATE_ADD_MESSAGE, username, dto.getTrainingDate(), minutes);
         }
     }
 
@@ -146,10 +147,10 @@ public class WorkloadServiceImpl implements WorkloadService {
             eventRepository.delete(toDelete);
             upsertMonthlyWorkload(dto, year, month, minutes, false);
 
-            log.info("DELETE event processed for {} date {} minutes {}", username, dto.getTrainingDate(), minutes);
+            log.info(DELETE_MESSAGE, username, dto.getTrainingDate(), minutes);
         } else {
-            throw new IllegalArgumentException("Training event to delete not found for user "
-                    + username + " on " + dto.getTrainingDate() + " with duration " + minutes);
+            throw new IllegalArgumentException(String.format(TRAINING_NOT_FOUND,
+                    username, dto.getTrainingDate(), minutes));
         }
     }
 

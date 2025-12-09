@@ -17,6 +17,12 @@ import java.util.UUID;
 @RequestMapping("/api/v1/workload")
 public class WorkloadController {
     private static final Logger log = LoggerFactory.getLogger(WorkloadController.class);
+    private static final String TRANSACTION_ID = "transactionId";
+    private static final String POST_WORKLOAD = "POST /api/v1/workload called. transactionId={}, dto={}";
+    private static final String SUCCESS_POST_WORKLOAD = "POST /api/v1/workload processed successfully. transactionId={}";
+    private static final String GET_WORKLOAD = "GET /api/v1/workload/{}/{}/{} called. transactionId={}";
+    private static final String SUCCESS_GET_WORKLOAD = "GET /api/v1/workload returned. transactionId={}, resultYears={}";
+    private static final String ERROR_MESSAGE = "Check input arguments. They might be null.";
 
     private final WorkloadService workloadService;
 
@@ -28,21 +34,21 @@ public class WorkloadController {
     public ResponseEntity<Void> processTrainingEvent(@RequestBody TrainingEventDto dto,
                                                      @RequestHeader(value = "transactionId", required = false) String transactionId) {
 
-        if(transactionId == null || transactionId.isBlank()){
+        if (transactionId == null || transactionId.isBlank()) {
             transactionId = UUID.randomUUID().toString();
         }
 
-        MDC.put("transactionId", transactionId);
+        MDC.put(TRANSACTION_ID, transactionId);
 
-        log.info("POST /api/v1/workload called. transactionId={}, dto={}", transactionId, dto);
+        log.info(POST_WORKLOAD, transactionId, dto);
 
         try {
             workloadService.processTrainerEvent(dto);
-            log.info("POST /api/v1/workload processed successfully. transactionId={}", transactionId);
+            log.info(SUCCESS_POST_WORKLOAD, transactionId);
 
-            return ResponseEntity.ok().header("transactionId", transactionId).build();
+            return ResponseEntity.ok().header(TRANSACTION_ID, transactionId).build();
         } finally {
-            MDC.remove("transactionId");
+            MDC.remove(TRANSACTION_ID);
         }
     }
 
@@ -57,19 +63,19 @@ public class WorkloadController {
             transactionId = UUID.randomUUID().toString();
         }
 
-        MDC.put("transactionId", transactionId);
-        log.info("GET /api/v1/workload/{}/{}/{} called. transactionId={}", username, year, month, transactionId);
+        MDC.put(TRANSACTION_ID, transactionId);
+        log.info(GET_WORKLOAD, username, year, month, transactionId);
 
         try {
             TrainingSummaryDto summary = workloadService.getSummaryForTrainer(username, year, month);
 
-            log.info("GET /api/v1/workload returned. transactionId={}, resultYears={}", transactionId, summary.getYears() == null ? 0 : summary.getYears().size());
+            log.info(SUCCESS_GET_WORKLOAD, transactionId, summary.getYears() == null ? 0 : summary.getYears().size());
 
             return ResponseEntity.ok(summary);
         } catch (ServiceException e) {
-            throw new RuntimeException("Check input arguments. They might be null.", e);
+            throw new RuntimeException(ERROR_MESSAGE, e);
         } finally {
-            MDC.remove("transactionId");
+            MDC.remove(TRANSACTION_ID);
         }
     }
 }

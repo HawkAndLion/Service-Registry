@@ -6,7 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import java.time.ZonedDateTime;
 import java.util.Map;
@@ -15,16 +16,23 @@ import java.util.Map;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final String ERROR = "error";
+    private static final String BAD_REQUEST = "Bad request. transactionId={}, message={}";
+    private static final String TRANSACTION_ID = "transactionId";
+    private static final String TIMESTAMP = "timestamp";
+    private static final String MESSAGE = "message";
+    private static final String INTERNAL_ERROR = "Internal error. transactionId={}, message={}";
+    private static final String INTERNAL_SERVER_ERROR = "Internal server error";
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleBadRequest(IllegalArgumentException ex) {
-        String tx = MDC.get("transactionId");
-        log.warn("Bad request. transactionId={}, message={}", tx, ex.getMessage());
+        String tx = MDC.get(TRANSACTION_ID);
+        log.warn(BAD_REQUEST, tx, ex.getMessage());
+
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of(
-                        "timestamp", ZonedDateTime.now(),
-                        "transactionId", tx,
-                        "message", ex.getMessage()
+                        TIMESTAMP, ZonedDateTime.now(),
+                        TRANSACTION_ID, tx,
+                        MESSAGE, ex.getMessage()
                 ));
     }
 
@@ -36,13 +44,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleAll(Exception ex) {
-        String tx = MDC.get("transactionId");
-        log.error("Internal error. transactionId={}, message={}", tx, ex.getMessage(), ex);
+        String tx = MDC.get(TRANSACTION_ID);
+
+        log.error(INTERNAL_ERROR, tx, ex.getMessage(), ex);
+
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
-                        "timestamp", ZonedDateTime.now(),
-                        "transactionId", tx,
-                        "message", "Internal server error"
+                        TIMESTAMP, ZonedDateTime.now(),
+                        TRANSACTION_ID, tx,
+                        MESSAGE, INTERNAL_SERVER_ERROR
                 ));
     }
 }

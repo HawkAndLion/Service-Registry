@@ -22,6 +22,7 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
     private static final int INDEX = 7;
+    private static final String INVALID_JWT_TOKEN = "Invalid or expired JWT token";
 
     @Value("${security.jwt.secret}")
     private String jwtSecret;
@@ -51,7 +52,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (Exception ex) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().write("Invalid or expired JWT token");
+                response.getWriter().write(INVALID_JWT_TOKEN);
 
                 return;
             }
