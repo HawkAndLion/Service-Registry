@@ -15,7 +15,6 @@ import java.util.Map;
 @ControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-    private static final String ERROR = "error";
     private static final String BAD_REQUEST = "Bad request. transactionId={}, message={}";
     private static final String TRANSACTION_ID = "transactionId";
     private static final String TIMESTAMP = "timestamp";
@@ -37,9 +36,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ServiceException.class)
-    public ResponseEntity<?> handleServiceException(ServiceException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(ERROR, ex.getMessage()));
+    public ResponseEntity<Object> handleServiceException(ServiceException ex) {
+        String tx = MDC.get(TRANSACTION_ID);
+
+        log.warn("Service exception. transactionId={}, message={}", tx, ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of(
+                        TIMESTAMP, ZonedDateTime.now(),
+                        TRANSACTION_ID, tx,
+                        MESSAGE, ex.getMessage()
+                ));
     }
 
     @ExceptionHandler(Exception.class)
